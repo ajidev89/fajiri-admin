@@ -333,7 +333,7 @@ export default function UserDetailsPage() {
                                 />
                                 <InfoItem
                                     label="Plan Expiry Date"
-                                    value={user?.plan?.expires_at ? dayjs(user.plan.expires_at).format("DD MMM YYYY") : "-"}
+                                    value={user?.plan ? (user.plan.expires_at ? dayjs(user.plan.expires_at).format("DD MMM YYYY") : "Lifetime") : "-"}
                                 />
                                 {user?.referral_code && (
                                     <CopyableInfoItem 

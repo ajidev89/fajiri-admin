@@ -37,7 +37,6 @@ const planSchema = z.object({
     description: z.string().optional(),
     price: z.string().min(1, "Price is required"),
     currency: z.string().min(1, "Currency is required"),
-    duration: z.number().min(1, "Duration is required"),
     status: z.boolean(),
     features: z
         .array(
@@ -84,7 +83,6 @@ export function PlanModal({
             description: "",
             price: "",
             currency: "USD",
-            duration: 30,
             status: true,
             features: [{ value: "" }],
         },
@@ -156,7 +154,6 @@ export function PlanModal({
                 description: initialData.description || "",
                 price: initialData.price.toString(),
                 currency: initialData.currency,
-                duration: initialData.duration,
                 status: initialData.status ?? true,
                 features: initialData.features?.length
                     ? initialData.features.map((f) => ({ value: f }))
@@ -171,8 +168,7 @@ export function PlanModal({
                 description: "",
                 price: "",
                 currency: "USD",
-                duration: 30,
-                status: true,
+                    status: true,
                 features: [{ value: "" }],
             });
         }
@@ -355,29 +351,12 @@ export function PlanModal({
                             )}
                         </div>
                         <div className="space-y-2">
-                            <Label
-                                htmlFor="duration"
-                                className="text-sm font-medium text-[#344054]"
-                            >
-                                Duration (Days)
-                            </Label>
-                            <Input
-                                id="duration"
-                                type="number"
-                                placeholder="30"
-                                {...register("duration", {
-                                    valueAsNumber: true,
-                                })}
-                                className={cn(
-                                    "h-11 bg-white border-[#EAECF0]",
-                                    errors.duration && "border-red-500",
-                                )}
-                            />
-                            {errors.duration && (
-                                <p className="text-xs text-red-500">
-                                    {errors.duration.message}
-                                </p>
-                            )}
+                            <p className="text-sm font-medium text-[#344054]">
+                                Billing
+                            </p>
+                            <div className="h-11 flex items-center px-3 rounded-md border border-[#EAECF0] bg-[#F9FAFB] text-sm text-[#667085]">
+                                One-time payment · Lifetime
+                            </div>
                         </div>
                     </div>
 

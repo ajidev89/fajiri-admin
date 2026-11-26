@@ -91,10 +91,10 @@ export default function PlansPage() {
             ),
         },
         {
-            accessorKey: "duration",
-            header: "Duration",
-            cell: ({ row }) => (
-                <span className="text-[#667085]">{row.original.duration} Days</span>
+            id: "billing",
+            header: "Billing",
+            cell: () => (
+                <span className="text-[#667085]">One-time · Lifetime</span>
             ),
         },
         {

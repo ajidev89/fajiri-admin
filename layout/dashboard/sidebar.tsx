@@ -22,6 +22,7 @@ import {
     Network,
     Bell,
     CircleHelp,
+    Banknote,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import Cookies from "js-cookie";
@@ -45,6 +46,7 @@ const sidebarItems = [
     { label: "Announcements", icon: Bell, href: "/announcements" },
     { label: "FAQs", icon: CircleHelp, href: "/faqs" },
     { label: "Disbursements", icon: Receipt, href: "/disbursements" },
+    { label: "Withdrawals", icon: Banknote, href: "/withdrawals" },
 ];
 
 const bottomSidebarItems = [
@@ -94,6 +96,7 @@ export function Sidebar() {
             "Leaderboard": "reports_analytics",
             "Family Tree": "user_management",
             "Disbursements": "financial_records",
+            "Withdrawals": "financial_records",
         };
 
         const requiredPermission = permissionMap[itemLabel];

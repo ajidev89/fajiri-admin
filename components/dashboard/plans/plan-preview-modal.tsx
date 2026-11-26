@@ -46,7 +46,7 @@ export function PlanPreviewModal({ isOpen, onOpenChange, plan }: PlanPreviewModa
                         </div>
                     </div>
 
-                    {/* Price and Duration */}
+                    {/* Price and Billing */}
                     <div className="bg-[#F9FAFB] rounded-xl p-4 flex items-center justify-between border border-[#EAECF0]">
                         <div>
                             <p className="text-sm font-medium text-[#667085]">Price</p>
@@ -55,8 +55,8 @@ export function PlanPreviewModal({ isOpen, onOpenChange, plan }: PlanPreviewModa
                             </p>
                         </div>
                         <div className="text-right">
-                            <p className="text-sm font-medium text-[#667085]">Duration</p>
-                            <p className="text-xl font-bold text-[#101828]">{plan.duration} Days</p>
+                            <p className="text-sm font-medium text-[#667085]">Billing</p>
+                            <p className="text-xl font-bold text-[#101828]">One-time · Lifetime</p>
                         </div>
                     </div>
 

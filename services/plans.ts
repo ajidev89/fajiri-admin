@@ -12,7 +12,9 @@ export interface Plan {
     currency: string;
     base_price?: string | number;
     base_currency?: string;
-    duration: number;
+    duration?: number | null;
+    billing_type?: "one_time";
+    is_lifetime?: boolean;
     features: string[];
     status: boolean;
     stripe_price_id?: string | null;
@@ -23,7 +25,6 @@ export interface Plan {
 }
 
 export interface UpdatePlanPayload {
-    duration?: number;
     name?: string;
     level?: string;
     account_type?: string;
@@ -40,7 +41,7 @@ export interface UpdatePlanPayload {
 
 export interface SubscribeToPlanPayload {
     plan_id: string;
-    duration: number;
+    duration?: number;
 }
 
 export const planService = {
