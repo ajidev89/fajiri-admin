@@ -23,6 +23,7 @@ import {
     Bell,
     CircleHelp,
     Banknote,
+    Scale,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import Cookies from "js-cookie";
@@ -45,6 +46,7 @@ const sidebarItems = [
     { label: "Family Tree", icon: Network, href: "/family-tree" },
     { label: "Announcements", icon: Bell, href: "/announcements" },
     { label: "FAQs", icon: CircleHelp, href: "/faqs" },
+    { label: "Legal", icon: Scale, href: "/legal" },
     { label: "Disbursements", icon: Receipt, href: "/disbursements" },
     { label: "Withdrawals", icon: Banknote, href: "/withdrawals" },
 ];
@@ -93,6 +95,7 @@ export function Sidebar() {
             "Fundraiser": "user_management",
             "Content Management": "system_settings",
             "FAQs": "system_settings",
+            "Legal": "system_settings",
             "Leaderboard": "reports_analytics",
             "Family Tree": "user_management",
             "Disbursements": "financial_records",

@@ -26,3 +26,4 @@ export * from "./announcements";
 export * from "./faqs";
 export * from "./ambassadors";
 export * from "./testimonies";
+export * from "./legal";
