@@ -20,7 +20,26 @@ export interface LegalDocumentPayload {
     sort_order: number;
 }
 
+/** Creating picks one of the catalogue documents by its slug. */
+export interface LegalDocumentCreatePayload extends LegalDocumentPayload {
+    slug: string;
+}
+
+/**
+ * One of the legal documents Fajiri publishes. Each can exist once;
+ * document_id is the saved copy, or null when it hasn't been added.
+ */
+export interface LegalCatalogueItem {
+    slug: string;
+    title: string;
+    document_id: string | null;
+}
+
 export const legalService = {
+    getCatalogue() {
+        return apiClient.get<ApiResponse<LegalCatalogueItem[]>>("/admin/legal/catalogue");
+    },
+
     getDocuments(params?: Record<string, string>) {
         return apiClient.get<PaginatedResponse<LegalDocument>>("/admin/legal", params);
     },
@@ -29,7 +48,7 @@ export const legalService = {
         return apiClient.get<ApiResponse<LegalDocument>>(`/admin/legal/${id}`);
     },
 
-    createDocument(data: LegalDocumentPayload) {
+    createDocument(data: LegalDocumentCreatePayload) {
         return apiClient.post<ApiResponse<LegalDocument>>("/admin/legal", data);
     },
 

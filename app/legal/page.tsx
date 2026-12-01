@@ -30,6 +30,14 @@ export default function LegalPage() {
         placeholderData: keepPreviousData,
     });
 
+    const { data: catalogueRes } = useQuery({
+        queryKey: ["legal-catalogue"],
+        queryFn: () => legalService.getCatalogue(),
+    });
+    const catalogue = catalogueRes?.data ?? [];
+    const missing = catalogue.filter((item) => !item.document_id).length;
+    const added = catalogue.length - missing;
+
     const documents = documentsRes?.data ?? [];
     const meta = documentsRes?.meta;
 
@@ -37,6 +45,7 @@ export default function LegalPage() {
         mutationFn: (id: string) => legalService.deleteDocument(id),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["legal-documents"] });
+            queryClient.invalidateQueries({ queryKey: ["legal-catalogue"] });
             toast.success("Document deleted");
         },
         onError: (error: Error) => {
@@ -126,15 +135,33 @@ export default function LegalPage() {
                     <div>
                         <h2 className="text-2xl font-bold tracking-tight text-[#101828]">Legal</h2>
                         <p className="text-sm text-[#667085] mt-1">
-                            Policies, agreements and guidelines shown on the website.
+                            Policies, agreements and guidelines shown on the website. Each document
+                            exists once: open it to write or publish it.
                         </p>
+                        {catalogue.length > 0 && (
+                            <p className="text-sm text-[#344054] mt-2">
+                                {added} of {catalogue.length} documents added
+                                {missing > 0 && ` · ${missing} missing`}
+                            </p>
+                        )}
                     </div>
-                    <Button asChild className="gap-2 shrink-0">
-                        <Link href="/legal/create">
+                    {missing > 0 ? (
+                        <Button asChild className="gap-2 shrink-0">
+                            <Link href="/legal/create">
+                                <Plus className="h-4 w-4" />
+                                Add document
+                            </Link>
+                        </Button>
+                    ) : (
+                        <Button
+                            className="gap-2 shrink-0"
+                            disabled
+                            title="Every legal document has been added"
+                        >
                             <Plus className="h-4 w-4" />
                             Add document
-                        </Link>
-                    </Button>
+                        </Button>
+                    )}
                 </div>
 
                 <DataTable
