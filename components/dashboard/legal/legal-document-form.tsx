@@ -3,20 +3,13 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select";
 import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import { LegalDocument, legalService } from "@/services/legal";
 
@@ -26,6 +19,15 @@ interface LegalDocumentFormProps {
 }
 
 const isBlank = (html: string) => html.replace(/<[^>]*>/g, "").trim() === "";
+
+/** Same shape the API makes: lowercase words joined by hyphens. */
+const toSlug = (text: string) =>
+    text
+        .toLowerCase()
+        .normalize("NFKD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "");
 
 export function LegalDocumentForm({ document }: LegalDocumentFormProps) {
     const router = useRouter();
@@ -37,44 +39,31 @@ export function LegalDocumentForm({ document }: LegalDocumentFormProps) {
     const [title, setTitle] = useState(document?.title ?? "");
     const [content, setContent] = useState(document?.content ?? "");
     const [isPublished, setIsPublished] = useState(document?.is_published ?? false);
-    const [sortOrder, setSortOrder] = useState(String(document?.sort_order ?? 0));
+    // New documents go to the end of the list unless an order is entered.
+    const [sortOrder, setSortOrder] = useState(document ? String(document.sort_order) : "");
+    // Left empty, the API makes the link from the title.
     const [slug, setSlug] = useState("");
-
-    // A new document is one of the catalogue documents not added yet;
-    // each can exist only once.
-    const { data: catalogueRes, isLoading: catalogueLoading } = useQuery({
-        queryKey: ["legal-catalogue"],
-        queryFn: () => legalService.getCatalogue(),
-        enabled: !isEdit,
-    });
-    const catalogue = catalogueRes?.data ?? [];
-    const available = catalogue.filter((item) => !item.document_id);
-
-    const chooseDocument = (value: string) => {
-        setSlug(value);
-        const index = catalogue.findIndex((item) => item.slug === value);
-        if (index >= 0) {
-            setTitle(catalogue[index].title);
-            setSortOrder(String(index));
-        }
-    };
+    const linkPreview = document?.slug ?? (toSlug(slug) || toSlug(title));
 
     const mutation = useMutation({
         mutationFn: () => {
-            const payload = {
-                title,
-                content,
-                is_published: isPublished,
-                sort_order: Number(sortOrder) || 0,
-            };
+            const payload = { title, content, is_published: isPublished };
 
-            return document
-                ? legalService.updateDocument(document.id, payload)
-                : legalService.createDocument({ ...payload, slug });
+            if (document) {
+                return legalService.updateDocument(document.id, {
+                    ...payload,
+                    sort_order: Number(sortOrder) || 0,
+                });
+            }
+
+            return legalService.createDocument({
+                ...payload,
+                ...(slug.trim() && { slug: toSlug(slug) }),
+                ...(sortOrder.trim() !== "" && { sort_order: Number(sortOrder) || 0 }),
+            });
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["legal-documents"] });
-            queryClient.invalidateQueries({ queryKey: ["legal-catalogue"] });
             if (document) {
                 queryClient.invalidateQueries({ queryKey: ["legal-document", document.id] });
             }
@@ -89,8 +78,8 @@ export function LegalDocumentForm({ document }: LegalDocumentFormProps) {
     const handleSubmit = (event: React.FormEvent) => {
         event.preventDefault();
 
-        if (!isEdit && !slug) {
-            toast.error("Choose which document to add");
+        if (!title.trim()) {
+            toast.error("Title can't be empty");
             return;
         }
 
@@ -101,20 +90,6 @@ export function LegalDocumentForm({ document }: LegalDocumentFormProps) {
 
         mutation.mutate();
     };
-
-    if (!isEdit && !catalogueLoading && available.length === 0) {
-        return (
-            <div className="bg-white rounded-3xl border border-[#EAECF0] shadow-sm p-10 text-center space-y-3">
-                <h2 className="text-lg font-semibold text-[#101828]">Every document has been added</h2>
-                <p className="text-sm text-[#667085]">
-                    All {catalogue.length} legal documents already exist. Edit one from the list instead.
-                </p>
-                <Button asChild variant="outline">
-                    <Link href="/legal">Back to legal documents</Link>
-                </Button>
-            </div>
-        );
-    }
 
     return (
         <form onSubmit={handleSubmit} className="w-full space-y-6 pb-10">
@@ -141,29 +116,6 @@ export function LegalDocumentForm({ document }: LegalDocumentFormProps) {
             </div>
 
             <div className="bg-white rounded-3xl border border-[#EAECF0] shadow-sm p-6 space-y-6">
-                {!isEdit && (
-                    <div className="space-y-2">
-                        <Label htmlFor="legal-document">Document</Label>
-                        <Select value={slug} onValueChange={chooseDocument} disabled={catalogueLoading}>
-                            <SelectTrigger id="legal-document" className="w-full">
-                                <SelectValue
-                                    placeholder={catalogueLoading ? "Loading documents..." : "Choose a document"}
-                                />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {available.map((item) => (
-                                    <SelectItem key={item.slug} value={item.slug}>
-                                        {item.title}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                        <p className="text-xs text-[#667085]">
-                            Only documents that haven&apos;t been added are listed. Each one can exist once.
-                        </p>
-                    </div>
-                )}
-
                 <div className="grid gap-6 sm:grid-cols-[1fr_140px]">
                     <div className="space-y-2">
                         <Label htmlFor="legal-title">Title</Label>
@@ -175,9 +127,9 @@ export function LegalDocumentForm({ document }: LegalDocumentFormProps) {
                             maxLength={255}
                             required
                         />
-                        {(document?.slug || slug) && (
+                        {isEdit && (
                             <p className="text-xs text-[#667085]">
-                                Link: /legal/{document?.slug ?? slug} (stays the same if you rename it)
+                                Link: /legal/{document?.slug} (stays the same if you rename it)
                             </p>
                         )}
                     </div>
@@ -191,9 +143,31 @@ export function LegalDocumentForm({ document }: LegalDocumentFormProps) {
                             value={sortOrder}
                             onChange={(event) => setSortOrder(event.target.value)}
                         />
-                        <p className="text-xs text-[#667085]">Lower shows first.</p>
+                        <p className="text-xs text-[#667085]">
+                            Lower shows first.{!isEdit && " Empty adds it at the end."}
+                        </p>
                     </div>
                 </div>
+
+                {!isEdit && (
+                    <div className="space-y-2">
+                        <Label htmlFor="legal-slug">Link (optional)</Label>
+                        <Input
+                            id="legal-slug"
+                            placeholder={toSlug(title) || "refund-policy"}
+                            value={slug}
+                            onChange={(event) => setSlug(event.target.value)}
+                            maxLength={255}
+                        />
+                        <p className="text-xs text-[#667085]">
+                            {linkPreview
+                                ? `Link: /legal/${linkPreview}. `
+                                : ""}
+                            Left empty, it&apos;s made from the title (with a number added if
+                            that link is taken). It can&apos;t be changed later.
+                        </p>
+                    </div>
+                )}
 
                 <div className="flex items-center justify-between rounded-xl border border-[#EAECF0] bg-[#F9FAFB] px-4 py-3">
                     <div>

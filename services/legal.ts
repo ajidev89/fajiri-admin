@@ -20,14 +20,18 @@ export interface LegalDocumentPayload {
     sort_order: number;
 }
 
-/** Creating picks one of the catalogue documents by its slug. */
-export interface LegalDocumentCreatePayload extends LegalDocumentPayload {
-    slug: string;
+/**
+ * Admins add as many documents as they need. Leave slug out to have it made
+ * from the title, and sort_order out to add the document at the end.
+ */
+export interface LegalDocumentCreatePayload extends Omit<LegalDocumentPayload, "sort_order"> {
+    slug?: string;
+    sort_order?: number;
 }
 
 /**
- * One of the legal documents Fajiri publishes. Each can exist once;
- * document_id is the saved copy, or null when it hasn't been added.
+ * One of the standard legal documents; document_id is the saved copy,
+ * or null when it hasn't been added.
  */
 export interface LegalCatalogueItem {
     slug: string;
