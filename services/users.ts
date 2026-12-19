@@ -97,9 +97,11 @@ export const usersService = {
     getUserAudits(userId: string) {
         return apiClient.get<ApiResponse<any[]>>(`/users/${userId}/audits`);
     },
-    getUserTransactions(userId: string) {
-        return apiClient.get<ApiResponse<Transaction[]>>(
+    /** Pass exclude_status: "pending" to leave out money not yet in the balance. */
+    getUserTransactions(userId: string, params?: Record<string, string>) {
+        return apiClient.get<PaginatedResponse<Transaction>>(
             `/users/${userId}/transactions`,
+            params,
         );
     },
     getUserDonations(userId: string) {

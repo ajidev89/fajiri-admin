@@ -27,7 +27,7 @@ import {
     ArrowUpRight,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { UserWithWallet, usersService } from "@/services/users";
 import { campaignService } from "@/services/campaigns";
 import dayjs from "dayjs";
@@ -75,9 +75,22 @@ export default function UserDetailsPage() {
         queryFn: () => usersService.getUserAudits(id),
     });
 
-    const { data: transactionsRes, isLoading: isTransactionsLoading } = useQuery({
-        queryKey: ["user-transactions", id],
-        queryFn: () => usersService.getUserTransactions(id),
+    // Pending money (e.g. referral bonuses not yet earned) isn't in the
+    // balance, so the list leaves it out.
+    const [transactionsPage, setTransactionsPage] = React.useState(1);
+    const {
+        data: transactionsRes,
+        isLoading: isTransactionsLoading,
+        isFetching: isTransactionsFetching,
+    } = useQuery({
+        queryKey: ["user-transactions", id, transactionsPage],
+        queryFn: () =>
+            usersService.getUserTransactions(id, {
+                exclude_status: "pending",
+                per_page: "10",
+                page: String(transactionsPage),
+            }),
+        placeholderData: keepPreviousData,
     });
 
     const { data: userDonationsRes, isLoading: isUserDonationsLoading } = useQuery({
@@ -96,6 +109,9 @@ export default function UserDetailsPage() {
     const donatedCampaigns = campaignsRes?.data || [];
     const audits = auditsRes?.data || [];
     const transactions = transactionsRes?.data || [];
+    const transactionsMeta = transactionsRes?.meta;
+    const transactionsTotal = transactionsMeta?.total ?? transactions.length;
+    const transactionsLastPage = transactionsMeta?.last_page ?? 1;
     const userDonations = userDonationsRes?.data || [];
     const referrals = referralsRes?.data || [];
 
@@ -592,7 +608,7 @@ export default function UserDetailsPage() {
                                                     : "bg-[#EAECF0] text-[#475467]"
                                             )}
                                         >
-                                            {transactions.length}
+                                            {transactionsTotal}
                                         </span>
                                     </button>
 
@@ -709,6 +725,41 @@ export default function UserDetailsPage() {
                                                         </div>
                                                     );
                                                 })}
+                                                {transactionsLastPage > 1 && (
+                                                    <div className="flex items-center justify-between pt-2">
+                                                        <p className="text-sm text-[#667085]">
+                                                            Page {transactionsPage} of {transactionsLastPage} ·{" "}
+                                                            {transactionsTotal} transactions
+                                                        </p>
+                                                        <div className="flex items-center gap-2">
+                                                            <Button
+                                                                type="button"
+                                                                variant="outline"
+                                                                size="sm"
+                                                                disabled={transactionsPage <= 1 || isTransactionsFetching}
+                                                                onClick={() => setTransactionsPage((p) => Math.max(1, p - 1))}
+                                                            >
+                                                                <ChevronLeft className="h-4 w-4" />
+                                                                Previous
+                                                            </Button>
+                                                            <Button
+                                                                type="button"
+                                                                variant="outline"
+                                                                size="sm"
+                                                                disabled={
+                                                                    transactionsPage >= transactionsLastPage ||
+                                                                    isTransactionsFetching
+                                                                }
+                                                                onClick={() =>
+                                                                    setTransactionsPage((p) => Math.min(transactionsLastPage, p + 1))
+                                                                }
+                                                            >
+                                                                Next
+                                                                <ChevronRight className="h-4 w-4" />
+                                                            </Button>
+                                                        </div>
+                                                    </div>
+                                                )}
                                             </div>
                                         ) : (
                                             <div className="flex flex-col items-center justify-center h-48 text-center">
