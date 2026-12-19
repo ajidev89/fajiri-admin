@@ -267,7 +267,7 @@ export default function SettingsPage() {
                                         <Input 
                                             {...profileForm.register("phone")} 
                                             className="h-11 rounded-xl bg-white border-[#D0D5DD] focus-visible:ring-primary/20"
-                                            placeholder="+234..."
+                                            placeholder="+12360000000"
                                         />
                                     </div>
 

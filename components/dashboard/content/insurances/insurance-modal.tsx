@@ -283,7 +283,7 @@ export function InsuranceModal({
                                 <div className="relative">
                                     <Input
                                         id="phone"
-                                        placeholder="+234..."
+                                        placeholder="+12360000000"
                                         {...register("phone")}
                                         className="h-11 pl-10 bg-white border-[#EAECF0]"
                                     />

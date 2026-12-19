@@ -30,6 +30,12 @@ export default function FaqsPage() {
         placeholderData: keepPreviousData,
     });
 
+    const { data: typesRes } = useQuery({
+        queryKey: ["faq-types"],
+        queryFn: () => faqService.getTypes(),
+    });
+    const types = typesRes?.data ?? FAQ_TYPES;
+
     const faqs = faqsRes?.data ?? [];
     const meta = faqsRes?.meta;
 
@@ -138,7 +144,7 @@ export default function FaqsPage() {
                             label: "Type",
                             options: [
                                 { value: "all", label: "All types" },
-                                ...FAQ_TYPES.map((type) => ({
+                                ...types.map((type) => ({
                                     value: type.value,
                                     label: type.label,
                                 })),

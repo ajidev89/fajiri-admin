@@ -542,7 +542,7 @@ function AddTeamMemberDialog({
                         <Label htmlFor="tm-phone">Phone</Label>
                         <Input
                             id="tm-phone"
-                            placeholder="+234 800 000 0000"
+                            placeholder="+12360000000"
                             value={form.phone ?? ""}
                             onChange={(e) =>
                                 handleChange("phone", e.target.value)

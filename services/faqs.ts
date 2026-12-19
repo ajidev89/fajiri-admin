@@ -1,6 +1,7 @@
 import { apiClient, ApiResponse, PaginatedResponse } from "./api-client";
 
-export type FaqType = "general" | "donations" | "members";
+/** A type's value, e.g. "general"; admins can add their own types. */
+export type FaqType = string;
 
 export interface FaqTypeOption {
     value: FaqType;
@@ -25,6 +26,7 @@ export interface FaqPayload {
     sort_order?: number;
 }
 
+/** Shown until the list of types has loaded. */
 export const FAQ_TYPES: FaqTypeOption[] = [
     { value: "general", label: "General" },
     { value: "donations", label: "Donations" },
@@ -34,6 +36,11 @@ export const FAQ_TYPES: FaqTypeOption[] = [
 export const faqService = {
     getTypes() {
         return apiClient.get<ApiResponse<FaqTypeOption[]>>("/faqs/types");
+    },
+
+    /** The value is made from the label, e.g. "Payments & Refunds" → "payments-refunds". */
+    createType(label: string) {
+        return apiClient.post<ApiResponse<FaqTypeOption>>("/admin/faqs/types", { label });
     },
 
     getFaqs(params?: Record<string, string>) {

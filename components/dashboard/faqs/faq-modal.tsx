@@ -19,10 +19,12 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FAQ_TYPES, Faq, FaqType, faqService } from "@/services/faqs";
 import { toast } from "sonner";
-import { Loader2 } from "lucide-react";
+import { Loader2, Plus } from "lucide-react";
+
+const NEW_TYPE = "__new__";
 
 interface FaqModalProps {
     isOpen: boolean;
@@ -37,6 +39,15 @@ export function FaqModal({ isOpen, onClose, faq }: FaqModalProps) {
     const [question, setQuestion] = useState("");
     const [answer, setAnswer] = useState("");
     const [sortOrder, setSortOrder] = useState("0");
+    const [addingType, setAddingType] = useState(false);
+    const [newTypeLabel, setNewTypeLabel] = useState("");
+
+    const { data: typesRes, isLoading: typesLoading } = useQuery({
+        queryKey: ["faq-types"],
+        queryFn: () => faqService.getTypes(),
+        enabled: isOpen,
+    });
+    const types = typesRes?.data ?? FAQ_TYPES;
 
     useEffect(() => {
         if (!isOpen) {
@@ -47,7 +58,32 @@ export function FaqModal({ isOpen, onClose, faq }: FaqModalProps) {
         setQuestion(faq?.question ?? "");
         setAnswer(faq?.answer ?? "");
         setSortOrder(String(faq?.sort_order ?? 0));
+        setAddingType(false);
+        setNewTypeLabel("");
     }, [faq, isOpen]);
+
+    const typeMutation = useMutation({
+        mutationFn: (label: string) => faqService.createType(label),
+        onSuccess: (res) => {
+            queryClient.invalidateQueries({ queryKey: ["faq-types"] });
+            setType(res.data.value);
+            setAddingType(false);
+            setNewTypeLabel("");
+            toast.success(`Type "${res.data.label}" added`);
+        },
+        onError: (error: Error) => {
+            toast.error(error.message || "Failed to add type");
+        },
+    });
+
+    const addType = () => {
+        const label = newTypeLabel.trim();
+        if (!label) {
+            toast.error("Enter a name for the type");
+            return;
+        }
+        typeMutation.mutate(label);
+    };
 
     const mutation = useMutation({
         mutationFn: () => {
@@ -74,6 +110,10 @@ export function FaqModal({ isOpen, onClose, faq }: FaqModalProps) {
 
     const handleSubmit = (event: React.FormEvent) => {
         event.preventDefault();
+        if (addingType) {
+            toast.error("Save or cancel the new type first");
+            return;
+        }
         mutation.mutate();
     };
 
@@ -89,18 +129,59 @@ export function FaqModal({ isOpen, onClose, faq }: FaqModalProps) {
                 <form onSubmit={handleSubmit} className="space-y-4 pt-4">
                     <div className="space-y-2">
                         <Label htmlFor="faq-type">Type</Label>
-                        <Select value={type} onValueChange={(value) => setType(value as FaqType)}>
-                            <SelectTrigger id="faq-type">
-                                <SelectValue placeholder="Select a type" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {FAQ_TYPES.map((option) => (
-                                    <SelectItem key={option.value} value={option.value}>
-                                        {option.label}
+                        {addingType ? (
+                            <div className="flex gap-2">
+                                <Input
+                                    id="faq-type"
+                                    autoFocus
+                                    placeholder="e.g. Payments & Refunds"
+                                    value={newTypeLabel}
+                                    maxLength={100}
+                                    onChange={(event) => setNewTypeLabel(event.target.value)}
+                                    onKeyDown={(event) => {
+                                        if (event.key === "Enter") {
+                                            event.preventDefault();
+                                            addType();
+                                        }
+                                        if (event.key === "Escape") {
+                                            event.preventDefault();
+                                            setAddingType(false);
+                                        }
+                                    }}
+                                />
+                                <Button type="button" onClick={addType} disabled={typeMutation.isPending}>
+                                    {typeMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                    Add
+                                </Button>
+                                <Button type="button" variant="outline" onClick={() => setAddingType(false)}>
+                                    Cancel
+                                </Button>
+                            </div>
+                        ) : (
+                            <Select
+                                value={type}
+                                onValueChange={(value) =>
+                                    value === NEW_TYPE ? setAddingType(true) : setType(value as FaqType)
+                                }
+                            >
+                                <SelectTrigger id="faq-type">
+                                    <SelectValue placeholder={typesLoading ? "Loading types..." : "Select a type"} />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {types.map((option) => (
+                                        <SelectItem key={option.value} value={option.value}>
+                                            {option.label}
+                                        </SelectItem>
+                                    ))}
+                                    <SelectItem value={NEW_TYPE} className="text-primary font-medium">
+                                        <span className="flex items-center gap-2">
+                                            <Plus className="h-4 w-4" />
+                                            New type
+                                        </span>
                                     </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
+                                </SelectContent>
+                            </Select>
+                        )}
                     </div>
 
                     <div className="space-y-2">
