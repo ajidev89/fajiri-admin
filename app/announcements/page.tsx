@@ -65,7 +65,7 @@ export default function AnnouncementsPage() {
                             Announcements
                         </h2>
                         <p className="text-sm text-[#667085] mt-1">
-                            Send global push notifications to all users.
+                            Send global push notifications to all users. Showing announcements from the last 30 days.
                         </p>
                     </div>
                     <Button onClick={handleCreate} className="gap-2 shrink-0">

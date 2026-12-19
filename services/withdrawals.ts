@@ -38,7 +38,6 @@ export interface WithdrawalRequest {
         name?: string | null;
         country?: string | null;
         wallet_balance: number;
-        kyc_status?: string | null;
     };
     reviewed_by?: { id: string; email: string } | null;
     approved_at: string | null;

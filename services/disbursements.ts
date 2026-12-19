@@ -53,7 +53,6 @@ export interface Disbursement {
         id: string;
         name: string;
         email?: string;
-        kyc?: string;
     } | null;
     disbursed_by: {
         id: string;

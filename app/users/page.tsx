@@ -73,6 +73,16 @@ const MEMBER_STATUS_FILTER = {
     ],
 };
 
+const ACTIVE_PLAN_FILTER = {
+    key: "active_plan",
+    label: "Active plan",
+    options: [
+        { value: "all", label: "All members" },
+        { value: "yes", label: "Has an active plan" },
+        { value: "no", label: "No active plan" },
+    ],
+};
+
 const statusBadge = (status: string) => (
     <div
         className={cn(
@@ -430,7 +440,7 @@ function MembersTab({ roles }: { roles: Role[] }) {
             isLoading={isLoading}
             pageCount={meta?.last_page ?? 1}
             total={meta?.total}
-            filterOptions={[MEMBER_STATUS_FILTER]}
+            filterOptions={[MEMBER_STATUS_FILTER, ACTIVE_PLAN_FILTER]}
             sortField="created_at"
         />
     );

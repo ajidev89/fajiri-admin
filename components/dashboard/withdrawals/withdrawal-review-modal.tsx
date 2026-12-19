@@ -137,7 +137,6 @@ export function WithdrawalReviewModal({ isOpen, onOpenChange, withdrawal, action
                             <p className="font-semibold text-[#344054]">{withdrawal.user?.name || withdrawal.user?.email}</p>
                             <p>{withdrawal.user?.email}</p>
                             {withdrawal.user?.member_id && <p>{withdrawal.user.member_id}</p>}
-                            <p>KYC: <span className="capitalize font-semibold">{withdrawal.user?.kyc_status?.replace(/_/g, " ") || "none"}</span></p>
                         </div>
                     </div>
 
@@ -230,7 +229,7 @@ export function WithdrawalReviewModal({ isOpen, onOpenChange, withdrawal, action
                                 id="note"
                                 value={note}
                                 onChange={(e) => setNote(e.target.value)}
-                                placeholder={action === "reject" ? "e.g. Account name does not match the member's KYC name" : "Internal note"}
+                                placeholder={action === "reject" ? "e.g. Account name does not match the member's name" : "Internal note"}
                                 className="min-h-[80px] bg-white"
                             />
                         </div>
