@@ -3,9 +3,10 @@
 import { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "@/components/ui/data-table";
 import DashboardLayout from "@/layout/dashboard";
-import { MoreHorizontal, Plus } from "lucide-react";
+import { MoreHorizontal, Plus, Tags } from "lucide-react";
 import { useState } from "react";
 import { FaqModal } from "@/components/dashboard/faqs/faq-modal";
+import { FaqTypesDialog } from "@/components/dashboard/faqs/faq-types-dialog";
 import { Button } from "@/components/ui/button";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FAQ_TYPES, Faq, faqService } from "@/services/faqs";
@@ -21,6 +22,7 @@ import { toast } from "sonner";
 export default function FaqsPage() {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [selectedFaq, setSelectedFaq] = useState<Faq | null>(null);
+    const [isTypesOpen, setIsTypesOpen] = useState(false);
     const queryClient = useQueryClient();
     const tableState = useServerTable({ sortBy: "sort_order" });
 
@@ -123,13 +125,19 @@ export default function FaqsPage() {
                             FAQs
                         </h2>
                         <p className="text-sm text-[#667085] mt-1">
-                            Add questions for General, Donations, and Members.
+                            Questions are grouped by type on the public FAQ page.
                         </p>
                     </div>
-                    <Button onClick={openCreate} className="gap-2 shrink-0">
-                        <Plus className="h-4 w-4" />
-                        Add FAQ
-                    </Button>
+                    <div className="flex items-center gap-3 shrink-0">
+                        <Button variant="outline" onClick={() => setIsTypesOpen(true)} className="gap-2">
+                            <Tags className="h-4 w-4" />
+                            Manage types
+                        </Button>
+                        <Button onClick={openCreate} className="gap-2">
+                            <Plus className="h-4 w-4" />
+                            Add FAQ
+                        </Button>
+                    </div>
                 </div>
 
                 <DataTable
@@ -157,6 +165,8 @@ export default function FaqsPage() {
                     sortField="question"
                 />
             </div>
+
+            <FaqTypesDialog isOpen={isTypesOpen} onClose={() => setIsTypesOpen(false)} />
 
             <FaqModal
                 isOpen={isModalOpen}

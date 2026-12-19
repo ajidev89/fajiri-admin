@@ -22,7 +22,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FAQ_TYPES, Faq, FaqType, faqService } from "@/services/faqs";
 import { toast } from "sonner";
-import { Loader2, Plus } from "lucide-react";
+import { Loader2, Pencil, Plus } from "lucide-react";
 
 const NEW_TYPE = "__new__";
 
@@ -39,8 +39,9 @@ export function FaqModal({ isOpen, onClose, faq }: FaqModalProps) {
     const [question, setQuestion] = useState("");
     const [answer, setAnswer] = useState("");
     const [sortOrder, setSortOrder] = useState("0");
-    const [addingType, setAddingType] = useState(false);
-    const [newTypeLabel, setNewTypeLabel] = useState("");
+    // "new" adds a type, "rename" renames the selected one; both use typeLabel.
+    const [typeMode, setTypeMode] = useState<"pick" | "new" | "rename">("pick");
+    const [typeLabel, setTypeLabel] = useState("");
 
     const { data: typesRes, isLoading: typesLoading } = useQuery({
         queryKey: ["faq-types"],
@@ -48,6 +49,14 @@ export function FaqModal({ isOpen, onClose, faq }: FaqModalProps) {
         enabled: isOpen,
     });
     const types = typesRes?.data ?? FAQ_TYPES;
+
+    // Renaming needs the type's id, which only the admin list has.
+    const { data: adminTypesRes } = useQuery({
+        queryKey: ["faq-types", "admin"],
+        queryFn: () => faqService.getAdminTypes(),
+        enabled: isOpen,
+    });
+    const selectedType = adminTypesRes?.data?.find((option) => option.value === type);
 
     useEffect(() => {
         if (!isOpen) {
@@ -58,28 +67,55 @@ export function FaqModal({ isOpen, onClose, faq }: FaqModalProps) {
         setQuestion(faq?.question ?? "");
         setAnswer(faq?.answer ?? "");
         setSortOrder(String(faq?.sort_order ?? 0));
-        setAddingType(false);
-        setNewTypeLabel("");
+        setTypeMode("pick");
+        setTypeLabel("");
     }, [faq, isOpen]);
 
     const typeMutation = useMutation({
-        mutationFn: (label: string) => faqService.createType(label),
+        mutationFn: (label: string) =>
+            typeMode === "rename" && selectedType
+                ? faqService.renameType(selectedType.id, label)
+                : faqService.createType(label),
         onSuccess: (res) => {
+            // Also refreshes the list page, which shows type names.
             queryClient.invalidateQueries({ queryKey: ["faq-types"] });
+            queryClient.invalidateQueries({ queryKey: ["faqs"] });
             setType(res.data.value);
-            setAddingType(false);
-            setNewTypeLabel("");
-            toast.success(`Type "${res.data.label}" added`);
+            toast.success(
+                typeMode === "rename" ? `Renamed to "${res.data.label}"` : `Type "${res.data.label}" added`,
+            );
+            setTypeMode("pick");
+            setTypeLabel("");
         },
         onError: (error: Error) => {
-            toast.error(error.message || "Failed to add type");
+            toast.error(error.message || (typeMode === "rename" ? "Failed to rename type" : "Failed to add type"));
         },
     });
 
-    const addType = () => {
-        const label = newTypeLabel.trim();
+    const startNewType = () => {
+        setTypeLabel("");
+        setTypeMode("new");
+    };
+
+    const startRename = () => {
+        if (!selectedType) return;
+        setTypeLabel(selectedType.label);
+        setTypeMode("rename");
+    };
+
+    const cancelTypeEdit = () => {
+        setTypeMode("pick");
+        setTypeLabel("");
+    };
+
+    const saveType = () => {
+        const label = typeLabel.trim();
         if (!label) {
             toast.error("Enter a name for the type");
+            return;
+        }
+        if (typeMode === "rename" && label === selectedType?.label) {
+            cancelTypeEdit();
             return;
         }
         typeMutation.mutate(label);
@@ -110,8 +146,8 @@ export function FaqModal({ isOpen, onClose, faq }: FaqModalProps) {
 
     const handleSubmit = (event: React.FormEvent) => {
         event.preventDefault();
-        if (addingType) {
-            toast.error("Save or cancel the new type first");
+        if (typeMode !== "pick") {
+            toast.error(typeMode === "rename" ? "Save or cancel the new name first" : "Save or cancel the new type first");
             return;
         }
         mutation.mutate();
@@ -129,58 +165,85 @@ export function FaqModal({ isOpen, onClose, faq }: FaqModalProps) {
                 <form onSubmit={handleSubmit} className="space-y-4 pt-4">
                     <div className="space-y-2">
                         <Label htmlFor="faq-type">Type</Label>
-                        {addingType ? (
-                            <div className="flex gap-2">
-                                <Input
-                                    id="faq-type"
-                                    autoFocus
-                                    placeholder="e.g. Payments & Refunds"
-                                    value={newTypeLabel}
-                                    maxLength={100}
-                                    onChange={(event) => setNewTypeLabel(event.target.value)}
-                                    onKeyDown={(event) => {
-                                        if (event.key === "Enter") {
-                                            event.preventDefault();
-                                            addType();
-                                        }
-                                        if (event.key === "Escape") {
-                                            event.preventDefault();
-                                            setAddingType(false);
-                                        }
-                                    }}
-                                />
-                                <Button type="button" onClick={addType} disabled={typeMutation.isPending}>
-                                    {typeMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                    Add
-                                </Button>
-                                <Button type="button" variant="outline" onClick={() => setAddingType(false)}>
-                                    Cancel
-                                </Button>
+                        {typeMode !== "pick" ? (
+                            <div className="space-y-1.5">
+                                <div className="flex gap-2">
+                                    <Input
+                                        id="faq-type"
+                                        autoFocus
+                                        placeholder="e.g. Payments & Refunds"
+                                        value={typeLabel}
+                                        maxLength={100}
+                                        onChange={(event) => setTypeLabel(event.target.value)}
+                                        onKeyDown={(event) => {
+                                            if (event.key === "Enter") {
+                                                event.preventDefault();
+                                                saveType();
+                                            }
+                                            if (event.key === "Escape") {
+                                                // Close only the name box, not the whole form.
+                                                event.preventDefault();
+                                                event.stopPropagation();
+                                                cancelTypeEdit();
+                                            }
+                                        }}
+                                    />
+                                    <Button type="button" onClick={saveType} disabled={typeMutation.isPending}>
+                                        {typeMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                        {typeMode === "rename" ? "Save" : "Add"}
+                                    </Button>
+                                    <Button type="button" variant="outline" onClick={cancelTypeEdit}>
+                                        Cancel
+                                    </Button>
+                                </div>
+                                {typeMode === "rename" && (
+                                    <p className="text-xs text-[#667085]">
+                                        Renames the type everywhere
+                                        {selectedType && selectedType.faqs_count > 0
+                                            ? `, for all ${selectedType.faqs_count} question${selectedType.faqs_count === 1 ? "" : "s"} in it`
+                                            : ""}
+                                        .
+                                    </p>
+                                )}
                             </div>
                         ) : (
-                            <Select
-                                value={type}
-                                onValueChange={(value) =>
-                                    value === NEW_TYPE ? setAddingType(true) : setType(value as FaqType)
-                                }
-                            >
-                                <SelectTrigger id="faq-type">
-                                    <SelectValue placeholder={typesLoading ? "Loading types..." : "Select a type"} />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {types.map((option) => (
-                                        <SelectItem key={option.value} value={option.value}>
-                                            {option.label}
+                            <div className="flex gap-2">
+                                <Select
+                                    value={type}
+                                    onValueChange={(value) =>
+                                        value === NEW_TYPE ? startNewType() : setType(value as FaqType)
+                                    }
+                                >
+                                    <SelectTrigger id="faq-type" className="flex-1">
+                                        <SelectValue placeholder={typesLoading ? "Loading types..." : "Select a type"} />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {types.map((option) => (
+                                            <SelectItem key={option.value} value={option.value}>
+                                                {option.label}
+                                            </SelectItem>
+                                        ))}
+                                        <SelectItem value={NEW_TYPE} className="text-primary font-medium">
+                                            <span className="flex items-center gap-2">
+                                                <Plus className="h-4 w-4" />
+                                                New type
+                                            </span>
                                         </SelectItem>
-                                    ))}
-                                    <SelectItem value={NEW_TYPE} className="text-primary font-medium">
-                                        <span className="flex items-center gap-2">
-                                            <Plus className="h-4 w-4" />
-                                            New type
-                                        </span>
-                                    </SelectItem>
-                                </SelectContent>
-                            </Select>
+                                    </SelectContent>
+                                </Select>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="icon"
+                                    className="shrink-0"
+                                    aria-label="Rename this type"
+                                    title="Rename this type"
+                                    onClick={startRename}
+                                    disabled={!selectedType}
+                                >
+                                    <Pencil className="h-4 w-4" />
+                                </Button>
+                            </div>
                         )}
                     </div>
 

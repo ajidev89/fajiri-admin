@@ -8,6 +8,13 @@ export interface FaqTypeOption {
     label: string;
 }
 
+/** A type as the admin manages it. */
+export interface FaqTypeDetail extends FaqTypeOption {
+    id: string;
+    sort_order: number;
+    faqs_count: number;
+}
+
 export interface Faq {
     id: string;
     type: FaqType;
@@ -41,6 +48,24 @@ export const faqService = {
     /** The value is made from the label, e.g. "Payments & Refunds" → "payments-refunds". */
     createType(label: string) {
         return apiClient.post<ApiResponse<FaqTypeOption>>("/admin/faqs/types", { label });
+    },
+
+    /** Every type with how many questions use it. */
+    getAdminTypes() {
+        return apiClient.get<ApiResponse<FaqTypeDetail[]>>("/admin/faqs/types");
+    },
+
+    /** Renaming changes the label only; the value (and its FAQs) stay. */
+    renameType(id: string, label: string) {
+        return apiClient.put<ApiResponse<FaqTypeDetail>>(`/admin/faqs/types/${id}`, { label });
+    },
+
+    /** moveTo is required when questions use the type: they move there. */
+    deleteType(id: string, moveTo?: string) {
+        const query = moveTo ? `?move_to=${encodeURIComponent(moveTo)}` : "";
+        return apiClient.delete<ApiResponse<{ moved: number; moved_to: string | null }>>(
+            `/admin/faqs/types/${id}${query}`,
+        );
     },
 
     getFaqs(params?: Record<string, string>) {
