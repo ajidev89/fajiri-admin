@@ -3,7 +3,7 @@ import { apiClient, ApiResponse } from "./api-client";
 export type WithdrawalStatus = "pending" | "approved" | "paid" | "rejected" | "cancelled";
 
 export interface WithdrawalAccountDetails {
-    account_type?: "local" | "iban" | "swift" | string;
+    account_type?: "nuban" | "aba" | "local" | "iban" | "swift" | "interac" | string;
     country?: string;
     currency?: string;
     bank_name?: string;
@@ -16,6 +16,8 @@ export interface WithdrawalAccountDetails {
     sort_code?: string;
     bank_address?: string;
     account_holder_address?: string;
+    /** Email or mobile number for Interac e-Transfer (Canada). */
+    interac_contact?: string;
 }
 
 export interface WithdrawalRequest {

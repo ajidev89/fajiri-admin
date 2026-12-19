@@ -104,6 +104,15 @@ export default function LegalPage() {
                             Edit
                         </DropdownMenuItem>
                         <DropdownMenuItem
+                            onClick={() =>
+                                legalService
+                                    .downloadPdf(row.original)
+                                    .catch((error: Error) => toast.error(error.message || "Couldn't download the PDF"))
+                            }
+                        >
+                            Download PDF
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
                             className="text-red-600"
                             onClick={() => {
                                 if (window.confirm(`Delete "${row.original.title}"? This can't be undone.`)) {

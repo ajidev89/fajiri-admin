@@ -180,6 +180,7 @@ export const apiClient = {
         endpoint: string,
         params?: Record<string, string>,
         fallbackName = "export.csv",
+        accept = "text/csv",
     ): Promise<void> {
         const url = new URL(`${API_BASE_URL}${endpoint}`);
         if (params) {
@@ -192,7 +193,7 @@ export const apiClient = {
             method: "GET",
             headers: {
                 ...authHeaders(),
-                Accept: "text/csv",
+                Accept: accept,
             },
         });
 

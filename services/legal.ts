@@ -60,6 +60,15 @@ export const legalService = {
         return apiClient.put<ApiResponse<LegalDocument>>(`/admin/legal/${id}`, data);
     },
 
+    downloadPdf(document: Pick<LegalDocument, "id" | "slug">) {
+        return apiClient.download(
+            `/admin/legal/${document.id}/pdf`,
+            undefined,
+            `${document.slug || "legal-document"}.pdf`,
+            "application/pdf",
+        );
+    },
+
     deleteDocument(id: string) {
         return apiClient.delete<ApiResponse<null>>(`/admin/legal/${id}`);
     },

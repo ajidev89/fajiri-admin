@@ -25,6 +25,7 @@ interface Props {
 
 const ACCOUNT_FIELDS: { key: keyof WithdrawalRequest["account"]; label: string }[] = [
     { key: "account_name", label: "Account name" },
+    { key: "interac_contact", label: "Interac e-Transfer to" },
     { key: "bank_name", label: "Bank" },
     { key: "account_number", label: "Account number" },
     { key: "iban", label: "IBAN" },
